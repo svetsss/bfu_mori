@@ -1,0 +1,132 @@
+{
+  "False": {
+    "images": [
+      {
+        "source": "figures/example_0.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          7.753038194444445,
+          38.856770833333336,
+          66.01497395833333
+        ],
+        "color": "figures/example_0.png_color.png",
+        "gray": "figures/example_0.png_gray.png"
+      },
+      {
+        "source": "figures/nested/example_1.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          7.707899305555555,
+          38.87109375,
+          66.19205729166667
+        ],
+        "color": "figures/nested/example_1.png_color.png",
+        "gray": "figures/nested/example_1.png_gray.png"
+      },
+      {
+        "source": "gradients/example_0.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          126.52593315972223,
+          7.615451388888889,
+          126.66655815972223
+        ],
+        "color": "gradients/example_0.png_color.png",
+        "gray": "gradients/example_0.png_gray.png"
+      },
+      {
+        "source": "gradients/nested/example_1.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          126.58940972222223,
+          7.748589409722222,
+          126.45279947916667
+        ],
+        "color": "gradients/nested/example_1.png_color.png",
+        "gray": "gradients/nested/example_1.png_gray.png"
+      }
+    ],
+    "unreadable": []
+  },
+  "True": {
+    "images": [
+      {
+        "source": "figures/example_0.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          7.751953125,
+          38.86121961805556,
+          66.02387152777777
+        ],
+        "color": "figures/example_0.png_color.png",
+        "gray": "figures/example_0.png_gray.png"
+      },
+      {
+        "source": "figures/nested/example_1.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          7.7158203125,
+          38.86241319444444,
+          66.20431857638889
+        ],
+        "color": "figures/nested/example_1.png_color.png",
+        "gray": "figures/nested/example_1.png_gray.png"
+      },
+      {
+        "source": "gradients/example_0.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          126.52734375,
+          7.624131944444445,
+          126.66677517361111
+        ],
+        "color": "gradients/example_0.png_color.png",
+        "gray": "gradients/example_0.png_gray.png"
+      },
+      {
+        "source": "gradients/nested/example_1.png",
+        "shape": [
+          96,
+          96,
+          3
+        ],
+        "mean_bgr": [
+          126.57009548611111,
+          7.756727430555555,
+          126.46072048611111
+        ],
+        "color": "gradients/nested/example_1.png_color.png",
+        "gray": "gradients/nested/example_1.png_gray.png"
+      }
+    ],
+    "unreadable": []
+  }
+}
