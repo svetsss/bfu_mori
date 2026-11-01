@@ -1,0 +1,74 @@
+[
+  {
+    "index": 176,
+    "type": "fixed",
+    "path": "PetImages/Cat/11060.jpg",
+    "truth": 0,
+    "baseline": 1,
+    "selected": 0,
+    "variant": "dilation2"
+  },
+  {
+    "index": 289,
+    "type": "fixed",
+    "path": "PetImages/Cat/1189.jpg",
+    "truth": 0,
+    "baseline": 1,
+    "selected": 0,
+    "variant": "dilation2"
+  },
+  {
+    "index": 520,
+    "type": "fixed",
+    "path": "PetImages/Dog/12155.jpg",
+    "truth": 1,
+    "baseline": 0,
+    "selected": 1,
+    "variant": "dilation2"
+  },
+  {
+    "index": 1199,
+    "type": "fixed",
+    "path": "PetImages/Dog/9421.jpg",
+    "truth": 1,
+    "baseline": 0,
+    "selected": 1,
+    "variant": "dilation2"
+  },
+  {
+    "index": 800,
+    "type": "new_error",
+    "path": "PetImages/Cat/10912.jpg",
+    "truth": 0,
+    "baseline": 0,
+    "selected": 1,
+    "variant": "dilation2"
+  },
+  {
+    "index": 1423,
+    "type": "new_error",
+    "path": "PetImages/Cat/1267.jpg",
+    "truth": 0,
+    "baseline": 0,
+    "selected": 1,
+    "variant": "dilation2"
+  },
+  {
+    "index": 1738,
+    "type": "new_error",
+    "path": "PetImages/Cat/4874.jpg",
+    "truth": 0,
+    "baseline": 0,
+    "selected": 1,
+    "variant": "dilation2"
+  },
+  {
+    "index": 2253,
+    "type": "new_error",
+    "path": "PetImages/Dog/7729.jpg",
+    "truth": 1,
+    "baseline": 1,
+    "selected": 0,
+    "variant": "dilation2"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "complete": true,
+  "variants": [
+    "baseline",
+    "reflection",
+    "replicate",
+    "dilation2",
+    "kernel5",
+    "stride1"
+  ]
+}

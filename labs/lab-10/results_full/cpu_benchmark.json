@@ -1,0 +1,56 @@
+{
+  "baseline": {
+    "receptive_field": 435,
+    "feature_stride": 32,
+    "batch_size": 16,
+    "threads": 8,
+    "repeats": 4,
+    "train_step_median": 0.7806489375000183,
+    "inference_step_median": 0.38250635399992916
+  },
+  "reflection": {
+    "receptive_field": 435,
+    "feature_stride": 32,
+    "batch_size": 16,
+    "threads": 8,
+    "repeats": 4,
+    "train_step_median": 0.7777156874999491,
+    "inference_step_median": 0.36533637499996985
+  },
+  "replicate": {
+    "receptive_field": 435,
+    "feature_stride": 32,
+    "batch_size": 16,
+    "threads": 8,
+    "repeats": 4,
+    "train_step_median": 0.7734847504999607,
+    "inference_step_median": 0.36186368749997655
+  },
+  "dilation2": {
+    "receptive_field": 499,
+    "feature_stride": 32,
+    "batch_size": 16,
+    "threads": 8,
+    "repeats": 4,
+    "train_step_median": 0.7462497284999472,
+    "inference_step_median": 0.34441437549992315
+  },
+  "kernel5": {
+    "receptive_field": 433,
+    "feature_stride": 32,
+    "batch_size": 16,
+    "threads": 8,
+    "repeats": 4,
+    "train_step_median": 0.7294167705000518,
+    "inference_step_median": 0.3383075419999386
+  },
+  "stride1": {
+    "receptive_field": 243,
+    "feature_stride": 16,
+    "batch_size": 16,
+    "threads": 8,
+    "repeats": 4,
+    "train_step_median": 1.5604702705001046,
+    "inference_step_median": 0.6914242704999651
+  }
+}

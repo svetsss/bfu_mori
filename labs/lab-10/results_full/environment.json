@@ -1,0 +1,16 @@
+{
+  "python": "3.9.6 (default, May 22 2026, 11:13:45) \n[Clang 21.0.0 (clang-2100.1.1.101)]",
+  "torch": "2.8.0",
+  "torchvision": "0.23.0",
+  "platform": "macOS-26.5.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "seed": 42,
+  "training_device": "mps",
+  "cpu_benchmark_threads": 8,
+  "weights_sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+  "experiment_sha256": "b061757990c1c3abbba9d7d72343618fb75f86554aea7c495374b1beca26d742",
+  "split_sha256": "8621c737b076116443cf952f6b2e1b0b152ad9e43c9bcfcbf5c695ef43994608",
+  "initial_four_variant_script_sha256": "25d1a005c666b77899a2602526e1dd95f9b3464c6756f0f3d7b7337977bb5f30",
+  "protocol_extension": "Added kernel5 and stride1 trials with the same data, initial state, epochs, batch size, optimizer and learning rate; training/evaluation functions unchanged."
+}
