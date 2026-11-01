@@ -26,7 +26,7 @@
 
 ## Файлы
 
-- `assets/text_on_uneven_background.jpg` — исходное реальное изображение.
+- `assets/sudoku.png` — фотография листа судоку при неравномерном освещении из [официальных примеров OpenCV](https://github.com/opencv/opencv/blob/4.x/samples/data/sudoku.png).
 - `assets/batch_input/` — воспроизводимый искусственный набор из двух категорий, четыре файла.
 - `results_batch/no_blur/` и `results_batch/blur/` — цветные и серые копии, по восемь файлов в каждом варианте.
 - `results_batch/summary.json` — средние BGR, размеры и пути результатов.
