@@ -1,2 +1,5 @@
 -r code/requirements.txt
 opencv-python-headless==4.13.0.92
+matplotlib==3.10.8
+pandas==2.3.3
+ipykernel==7.1.0
