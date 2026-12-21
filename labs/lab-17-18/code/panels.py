@@ -1,4 +1,3 @@
-"""Иллюстрации для отчёта. Масштаб и кадрирование одинаковы для всех методов."""
 import csv
 import json
 from pathlib import Path
@@ -7,12 +6,12 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'thin/web'
 DATA = ROOT / 'results/comparison'
-# Границы фрагмента в пикселях. В вычислении метрик участвует весь кадр.
 BOXES = {'05': (0,160,1000,560), 'n01': (700,160,1400,440),
          '11': (0,100,709,510), '09': (0,430,2560,1660),
          '179801': (0,310,899,700), 'n05': (60,370,540,578)}
 
 
+# собирает фрагменты снимков для сравнения моделей
 def main():
     lines = json.loads((WEB / 'lines.json').read_text())
     with (DATA / 'scores.csv').open() as f:
@@ -32,7 +31,6 @@ def main():
             if j == 0:
                 panel = im.copy()
                 pts = list(map(tuple, lines[k]['line']))
-                # Контур утолщён только для печати. Эталон при оценке имеет ширину 1 пиксель.
                 t = max(2, round(5*(box[2]-box[0])/width))
                 ImageDraw.Draw(panel).line(pts, fill='black',width=t+2)
                 ImageDraw.Draw(panel).line(pts, fill='#ffde33',width=t)

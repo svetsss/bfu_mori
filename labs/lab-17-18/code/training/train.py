@@ -1,4 +1,3 @@
-"""Обучение H, Hc и S на исходных разбиениях с фиксированным seed."""
 import argparse
 import json
 from pathlib import Path
@@ -18,8 +17,8 @@ WORK = HERE / "work"
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 
 
+# загружает изображения и выбирает крупные планы
 def dataset(split, size):
-    """Маски обучения уменьшаем, валидацию оцениваем в разрешении подготовленного фото."""
     files = sorted((WORK / "data" / split).glob("*.jpg"))
     assert len(files) == {"train": 2816, "val": 810}[split]
     photos, labels = [], []
@@ -39,6 +38,7 @@ def dataset(split, size):
     return np.stack(photos), np.stack(labels) if split == "train" else labels, subset
 
 
+# нормализует каналы изображения
 def tensor(x):
     a = torch.from_numpy(x).to(DEVICE).permute(0, 3, 1, 2).contiguous().float()
     mean = torch.tensor([123.675, 116.28, 103.53], device=DEVICE)
@@ -46,9 +46,9 @@ def tensor(x):
     return (a - mean[None, :, None, None]) / std[None, :, None, None]
 
 
+# распределяет вероятности по интервалам для фона и царапин
 @torch.no_grad()
 def histogram(net, x, y, batch, flip=False):
-    """Гистограммы позволяют проверить 99 порогов за один проход по изображениям."""
     net.eval()
     out = []
     for start in range(0, len(x), batch):
@@ -63,6 +63,7 @@ def histogram(net, x, y, batch, flip=False):
     return np.stack(out)
 
 
+# вычисляет Dice и выбирает порог по валидации
 def measure(hist, threshold=None):
     counts = hist.sum(0)[:, ::-1].cumsum(1)[:, ::-1]
     pred, gt, tp = counts.sum(0), counts[1, 0], counts[1]
@@ -72,10 +73,10 @@ def measure(hist, threshold=None):
     return dict(th=threshold, dice=float(dice[threshold]))
 
 
+# загружает начальные веса для обучения
 def init_model(tag):
     if tag == "S":
         return Seg(HERE / "pytorch_model.bin")
-    # H стартует с весов этапа 2. Для Hc восстанавливаем лучшую эпоху H.
     model = Net()
     path = HERE / "G.pt" if tag == "H" else WORK / "H.pt"
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True)["state"])
@@ -83,6 +84,7 @@ def init_model(tag):
     return model
 
 
+# обучает сеть и сохраняет лучшую эпоху
 def fit(tag, batch):
     random.seed(42)
     torch.manual_seed(42)
@@ -92,7 +94,6 @@ def fit(tag, batch):
     vx, vy, selected = dataset("val", size)
     chosen = np.asarray(focused) if tag == "Hc" else np.arange(len(x))
     model = init_model(tag).to(DEVICE)
-    # Энкодер меняется медленнее декодера. На втором этапе Hc обе скорости ниже.
     enc = list(model.enc.parameters())
     ids = set(map(id, enc))
     head = [p for p in model.parameters() if id(p) not in ids]
@@ -104,7 +105,7 @@ def fit(tag, batch):
     for epoch in range(epochs):
         model.train()
         if tag != "S":
-            model.enc.eval()  # Фиксируем статистику BatchNorm, не отключая градиенты.
+            model.enc.eval()
         order = rng.permutation(chosen)
         losses = []
         start = time.perf_counter()
@@ -113,7 +114,6 @@ def fit(tag, batch):
             if len(ix) == 1:
                 ix = np.append(ix, order[0])
             imgs, masks = x[ix], y[ix]
-            # Отражение применяем к фото и маске совместно, яркость меняем только у фото.
             flip = rng.random(len(ix)) < .5
             imgs[flip] = imgs[flip, :, ::-1]
             masks[flip] = masks[flip, :, ::-1]
@@ -122,7 +122,6 @@ def fit(tag, batch):
             opt.zero_grad(set_to_none=True)
             z = model(a)
             p = z.sigmoid()
-            # Вес положительного пикселя 3. Слагаемое Dice вычисляется по всему пакету.
             bce = F.binary_cross_entropy_with_logits(z, t, reduction="none")
             loss = (bce * (1 + 2*t)).mean() + 1 - (2*(p*t).sum()+1)/(p.sum()+t.sum()+1)
             loss.backward()
@@ -145,7 +144,7 @@ def fit(tag, batch):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Обучение H, Hc и S на исходных разбиениях с фиксированным seed.')
     parser.add_argument("tag", choices=["H", "Hc", "S"])
     parser.add_argument("--batch", type=int, default=16)
     args = parser.parse_args()

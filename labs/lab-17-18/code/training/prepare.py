@@ -1,4 +1,3 @@
-"""Подготовить обучающую и валидационную части из архива CarDD."""
 import sys
 from pathlib import Path
 from PIL import Image,ImageDraw
@@ -10,6 +9,7 @@ archive = Path(sys.argv[1])
 root = Path(__file__).resolve().parent / 'work/data'
 prefix='CarDD_release/CarDD_COCO/'
 
+# готовит обучающую и валидационную выборки
 def build():
     seen=set()
     hashes={}
@@ -19,7 +19,6 @@ def build():
             out.mkdir(parents=True,exist_ok=True)
             data=json.loads(z.read(prefix+'annotations/instances_'+split+'2017.json'))
             assert any(c['name']=='scratch' and c['id']==2 for c in data['categories'])
-            # Объединяем все полигоны класса scratch. Объекты других классов не размечаем.
             polys=defaultdict(list)
             for ann in data['annotations']:
                 if ann['category_id']==2:
@@ -31,6 +30,7 @@ def build():
             seen.update(r['id'] for r in rows)
             assert len(rows)==n
             rows.sort(key=lambda r:r['id'])
+            # строит маску царапин по полигонам
             def convert(r):
                 name=r['file_name']
                 assert name==f"{r['id']:06}.jpg"
@@ -42,7 +42,6 @@ def build():
                 for pts in polys.get(r['id'],[]):
                     assert len(pts)>=6 and len(pts)%2==0
                     draw.polygon(pts,fill=1)
-                # Размер маски должен совпасть с фото. Для двоичной маски — ближайший сосед.
                 im.thumbnail((768,768),Image.Resampling.LANCZOS)
                 mask=mask.resize(im.size,Image.Resampling.NEAREST)
                 assert bool(mask.getbbox())==(r['id'] in polys)

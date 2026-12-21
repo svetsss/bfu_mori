@@ -1,4 +1,3 @@
-"""Восстановить фрагменты CarDD из официального локального архива."""
 
 from pathlib import Path
 import argparse
@@ -10,13 +9,13 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 
 
+# вырезает фоновые фрагменты по координатам
 def restore(archive, output):
     with open(ROOT / "bg/patches.csv", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     if len(rows) != 436 or len({r["id"] for r in rows}) != 436:
         raise ValueError("Ожидалось 436 уникальных идентификаторов")
     with ZipFile(archive) as z:
-        # Ищем каталог COCO независимо от внешней папки в ZIP.
         files = {
             name.split("CarDD_COCO/")[-1]: name
             for name in z.namelist()
@@ -31,8 +30,6 @@ def restore(archive, output):
                 raise ValueError(f"В архиве отсутствует CarDD_COCO/{path}")
             im = Image.open(io.BytesIO(z.read(files[path]))).convert("RGB")
             im.thumbnail((768, 768), Image.Resampling.LANCZOS)
-            # Первый эксперимент сохранял уменьшенное фото в JPEG до вырезания окна.
-            # Повторяем это преобразование в памяти для совпадения пикселей.
             buf = io.BytesIO()
             im.save(buf, format="JPEG", quality=95, subsampling=0)
             buf.seek(0)
@@ -46,7 +43,7 @@ def restore(archive, output):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Восстановить фрагменты CarDD из официального локального архива.')
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=ROOT / "bg")
     args = parser.parse_args()

@@ -1,4 +1,3 @@
-"""Прогноз Hc + S + Flip на произвольной фотографии."""
 import argparse
 from pathlib import Path
 import numpy as np
@@ -7,15 +6,15 @@ import torch
 from models import load_models, WEIGHTS
 
 
+# открывает фото с учётом его ориентации
 def open_rgb(path):
     with Image.open(path) as image:
         return ImageOps.exif_transpose(image).convert("RGB")
 
 
+# усредняет вероятности для снимка и его отражения
 @torch.inference_mode()
 def probabilities(models, photos):
-    # Усредняем вероятности после сигмоиды. Отражённую карту возвращаем
-    # в исходную ориентацию до восстановления размеров фотографии.
     result = [np.zeros((im.height, im.width), dtype=np.float32) for im in photos]
     for net, size in models:
         rgb = np.stack([np.asarray(im.resize((size, size), Image.Resampling.BILINEAR))
@@ -27,16 +26,16 @@ def probabilities(models, photos):
         p = (net(x).sigmoid() + net(x.flip(3)).sigmoid().flip(2)) / 2
         for i, a in enumerate(p.numpy()):
             restored = Image.fromarray(a).resize(photos[i].size, Image.Resampling.BILINEAR)
-            # Во время эксперимента карты каждой модели сохранялись в float16.
             result[i] += np.asarray(restored, dtype=np.float16).astype(np.float32) / len(models)
     return result
 
 
+# строит маску по заданному порогу
 def segment(models, photos, threshold=49):
-    # Порог выбрали на валидации. Не подбираем его под тестовую фотографию.
     return [(p * 100).astype(np.uint8) >= threshold for p in probabilities(models, photos)]
 
 
+# сохраняет маску и её наложение на снимок
 def save_result(photo, mask, out):
     out.mkdir(exist_ok=True, parents=True)
     binary = Image.fromarray(mask.astype(np.uint8) * 255)
@@ -46,8 +45,9 @@ def save_result(photo, mask, out):
     Image.composite(overlay, photo, binary).save(out / "overlay.png")
 
 
+# запускает ансамбль на выбранном снимке
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Прогноз Hc + S + Flip на произвольной фотографии.')
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("output"))
     parser.add_argument("--weights", type=Path, default=WEIGHTS)

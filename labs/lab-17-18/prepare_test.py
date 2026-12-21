@@ -1,4 +1,3 @@
-"""Подготовить из локального архива CarDD уменьшенные тестовые фото и маски."""
 import argparse
 import io
 import json
@@ -7,6 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from PIL import Image, ImageDraw
 
+# готовит тестовые снимки и маски CarDD
 def prepare(archive, target):
     target.mkdir(exist_ok=True, parents=True)
     with ZipFile(archive) as z:
@@ -17,7 +17,6 @@ def prepare(archive, target):
         root = roots[0]
         meta = json.loads(z.read(root + suffix))
         category = next(c['id'] for c in meta['categories'] if c['name'] == 'scratch')
-        # На одном кадре может быть несколько полигонов одной категории.
         polygons = defaultdict(list)
         for obj in meta['annotations']:
             if obj['category_id'] == category:
@@ -33,7 +32,6 @@ def prepare(archive, target):
             draw = ImageDraw.Draw(mask)
             for polygon in polygons[r['id']]:
                 draw.polygon(polygon, fill=1)
-            # Фото интерполируем плавно, для маски сохраняем только значения 0 и 1.
             im.thumbnail((768, 768), Image.Resampling.LANCZOS)
             mask = mask.resize(im.size, Image.Resampling.NEAREST)
             im.save(target / (key + '.jpg'), quality=95, subsampling=0)
@@ -41,6 +39,6 @@ def prepare(archive, target):
     print('Готово 374 пары в', target)
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Подготовить из локального архива CarDD уменьшенные тестовые фото и маски.')
     parser.add_argument('archive', type=Path)
     prepare(parser.parse_args().archive, Path(__file__).resolve().parent / 'data/test')

@@ -1,4 +1,3 @@
-"""Подбор порога готовой пары Hc + S только по валидационным крупным планам."""
 import json
 import numpy as np
 from PIL import Image
@@ -6,6 +5,7 @@ from train import WORK, HERE, measure
 from models import load_models
 from predict import open_rgb, probabilities
 
+# выбирает порог ансамбля на крупных планах
 if __name__ == "__main__":
     models = load_models(WORK)
     files = [WORK / "data" / "val" / (k + ".jpg")

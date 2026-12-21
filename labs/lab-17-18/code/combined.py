@@ -1,4 +1,3 @@
-"""Двухцветный прогноз царапин на фотографии в исходном размере."""
 import argparse
 import sys
 from pathlib import Path
@@ -11,8 +10,9 @@ sys.path.insert(0, str(ROOT / 'thin'))
 import thin
 
 
+# совмещает маски царапин и тонких линий
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Двухцветный прогноз царапин на фотографии в исходном размере.')
     parser.add_argument('--image', type=Path, required=True)
     parser.add_argument('--out', type=Path, default=Path('combined'))
     args = parser.parse_args()
@@ -22,10 +22,8 @@ def main():
     net, threshold = thin.load(ROOT / 'thin/thin.pt')
     lines = thin.predict(net, threshold, photo)
     args.out.mkdir(exist_ok=True, parents=True)
-    # Обе исходные маски сохраняются. В объединении пиксель учитывается один раз.
     for name, mask in [('base', base), ('thin', lines), ('mask', base | lines)]:
         Image.fromarray(mask.astype(np.uint8) * 255).save(args.out / (name + '.png'))
-    # В местах пересечения сохраняем цвет ансамбля.
     result = photo.copy()
     for mask, color in [(base, '#00ffe1'), (lines & ~base, '#ff95ed')]:
         layer = Image.new('RGB', photo.size, color)

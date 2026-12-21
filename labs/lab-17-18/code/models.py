@@ -1,4 +1,3 @@
-"""Две ветви сегментации царапин. Модели возвращают по одному логиту на пиксель."""
 from pathlib import Path
 import torch
 from torch import nn
@@ -9,26 +8,27 @@ WEIGHTS = HERE / "weights"
 
 
 class Residual(nn.Module):
-    """Базовый остаточный блок ResNet-18."""
+    # задаёт свёртки и переход между уровнями
     def __init__(self, cin, cout, stride):
         super().__init__()
         self.conv1 = nn.Conv2d(cin, cout, 3, stride, 1, bias=False)
         self.bn1 = nn.BatchNorm2d(cout)
         self.conv2 = nn.Conv2d(cout, cout, 3, 1, 1, bias=False)
         self.bn2 = nn.BatchNorm2d(cout)
-        # На границах уровней меняются число каналов и шаг сетки.
         self.downsample = nn.Identity() if stride == 1 else nn.Sequential(
             nn.Conv2d(cin, cout, 1, stride, bias=False), nn.BatchNorm2d(cout))
 
+    # складывает выход блока с входом после проекции
     def forward(self, x):
         y = F.relu(self.bn1(self.conv1(x)))
         return F.relu(self.bn2(self.conv2(y)) + self.downsample(x))
 
 
 class Net(nn.Module):
-    """Ветвь Hc с суммированием признаков четырёх разрешений."""
+    # собирает энкодер и декодер модели H
     def __init__(self):
         super().__init__()
+        # собирает уровень из двух остаточных блоков
         def level(cin, cout):
             return nn.Sequential(Residual(cin, cout, 2), Residual(cout, cout, 1))
         first = nn.Sequential(
@@ -42,6 +42,7 @@ class Net(nn.Module):
         ) for _ in range(4))
         self.head = nn.Conv2d(48, 1, 1)
 
+    # объединяет признаки четырёх уровней
     def forward(self, x):
         feats = []
         for layer in self.enc:
@@ -58,14 +59,13 @@ class Net(nn.Module):
 
 
 class Seg(nn.Module):
-    """Ветвь S. Читаем конфигурацию MiT-B0 с диска, без запросов к сети."""
+    # настраивает SegFormer для одного класса
     def __init__(self, initial=None):
         super().__init__()
         from transformers import SegformerForSemanticSegmentation, SegformerConfig
         cfg = SegformerConfig.from_pretrained(WEIGHTS, local_files_only=True)
         cfg.num_labels = 1
         model = SegformerForSemanticSegmentation(cfg)
-        # Только для нового обучения. При обычном запуске все слои берём из S.pt.
         if initial is not None:
             state = torch.load(initial, map_location="cpu", weights_only=True)
             missing, extra = model.load_state_dict(state, strict=False)
@@ -77,12 +77,14 @@ class Seg(nn.Module):
             if isinstance(layer, (nn.Conv2d, nn.BatchNorm2d)):
                 layer.register_forward_pre_hook(lambda module, args: (args[0].contiguous(),))
 
+    # восстанавливает размер карты по размеру входа
     def forward(self, x):
         feats = self.enc(x, output_hidden_states=True, return_dict=True).hidden_states
         z = self.head(feats)
         return F.interpolate(z, x.shape[-2:], mode="bilinear", align_corners=False)[:, 0]
 
 
+# загружает веса Hc и S
 def load_models(weights=WEIGHTS):
     result = []
     for name, cls in [("Hc", Net), ("S", Seg)]:

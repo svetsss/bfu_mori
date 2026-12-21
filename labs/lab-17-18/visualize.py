@@ -1,15 +1,15 @@
-"""Иллюстрации для проверки. Белый цвет означает пиксель прогноза."""
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent
 
+# читает бинарную маску
 def mask(path):
     return np.asarray(Image.open(path).convert('L')) > 0
 
+# размещает снимок и две маски в одном ряду
 def row(photo, first, second, path):
-    # Один масштаб для всех трёх панелей. Только для показа, не для метрик.
     im = Image.open(photo).convert('RGB')
     assert first.shape == second.shape == (im.height, im.width)
     canvas = Image.new('RGB', (1816, 430), 'white')
@@ -18,6 +18,7 @@ def row(photo, first, second, path):
         canvas.paste(small, (608*j+(600-small.width)//2, (430-small.height)//2))
     canvas.save(path)
 
+# собирает иллюстрации для отчёта
 def main():
     out = ROOT/'examples'
     out.mkdir(exist_ok=True)

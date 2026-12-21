@@ -1,4 +1,3 @@
-"""Дополнительная сегментация тонких линий. Обучение и проверка U-Net."""
 
 import argparse
 import json
@@ -26,7 +25,7 @@ cv.setNumThreads(1)
 N = 224
 
 
-# Задаём центр, касательную, изгиб и меняющуюся вдоль линии непрозрачность.
+# наносит искусственную царапину на фон
 def synth(bg, rng, positive=True):
     a = bg.astype(np.float32)
     target = np.zeros((N, N), np.uint8)
@@ -78,7 +77,7 @@ def synth(bg, rng, positive=True):
 kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (7, 7))
 
 
-# Четыре канала описывают яркость, локальный контраст и светлые либо тёмные линии.
+# выделяет яркость, локальный контраст и тонкие линии
 def features(rgb):
     g = cv.cvtColor(rgb, cv.COLOR_RGB2GRAY)
     white = cv.morphologyEx(g, cv.MORPH_TOPHAT, kernel)
@@ -95,12 +94,14 @@ def features(rgb):
     ).astype("float32")
 
 
+# объединяет отклики на светлые и тёмные линии
 def filt(rgb):
     f = features(rgb)
     x = np.maximum(f[:, :, 2], f[:, :, 3])
     return np.minimum(1, cv.GaussianBlur(x, (3, 3), 0.65) * 0.45)
 
 
+# собирает блок из двух свёрток
 def block(a, b):
     return nn.Sequential(
         nn.Conv2d(a, b, 3, padding=1, bias=False),
@@ -112,8 +113,8 @@ def block(a, b):
     )
 
 
-# Пропуски между уровнями кодировщика и декодировщика сохраняют мелкие детали.
 class UNet(nn.Module):
+    # задаёт уровни сети для тонких линий
     def __init__(self):
         super().__init__()
         self.down = nn.ModuleList([block(4, 8), block(8, 16), block(16, 32)])
@@ -121,6 +122,7 @@ class UNet(nn.Module):
         self.up = nn.ModuleList([block(96, 32), block(48, 16), block(24, 8)])
         self.head = nn.Conv2d(8, 1, 1)
 
+    # соединяет признаки энкодера и декодера
     def forward(self, x):
         residuals = []
         for layer in self.down:
@@ -135,16 +137,18 @@ class UNet(nn.Module):
         return self.head(x)[:, 0]
 
 
-# Входные массивы хранят каналы в конце, свёрточные слои ожидают их на второй оси.
+# меняет порядок осей для свёрточных слоёв
 def inputs(a):
     return torch.from_numpy(a).permute(0, 3, 1, 2).contiguous().to(device)
 
 
+# вычисляет вероятности для фрагментов
 @torch.no_grad()
 def pred(model, x):
     return model(inputs(x)).sigmoid().cpu().numpy()
 
 
+# загружает фоновые фрагменты кузова
 def bgdata(split):
     paths = sorted((base / "bg" / split).glob("*.png"))
     imgs = [np.asarray(Image.open(p).convert("RGB")) for p in paths]
@@ -152,7 +156,7 @@ def bgdata(split):
     return imgs
 
 
-# Проверочные пары фиксированы. Обучающие примеры создаются заново на каждом шаге.
+# обучает U-Net на искусственных штрихах
 def train(output):
     rng = np.random.default_rng(42)
     torch.manual_seed(42)
@@ -166,6 +170,7 @@ def train(output):
     vx = np.stack([features(a) for a, b in tests])
     vy = np.stack([b for a, b in tests])
 
+    # проверяет прогноз на фиксированных примерах
     def metric(p):
         return measure(histograms(p, vy))
 
@@ -200,7 +205,6 @@ def train(output):
             t = torch.from_numpy(np.stack([b for a, b in pairs])).float().to(device)
             z = model(x)
             p = z.sigmoid()
-            # Ошибка пропуска пикселя штриха имеет вес 13. Dice учитывает перекрытие.
             loss = (
                 (
                     F.binary_cross_entropy_with_logits(z, t, reduction="none")
@@ -226,13 +230,12 @@ def train(output):
         print(v)
         logs.append(v)
         (output / "training.json").write_text(json.dumps(logs, indent=2))
-        # Эпоха и порог выбираются без доступа к тестовым изображениям.
         if v["dice"] > best:
             best = v["dice"]
             torch.save({"state": model.state_dict(), "metrics": v}, output / "thin.pt")
 
 
-# Один порог для всей выборки. Из 99 значений выбирается максимум общего Dice.
+# подсчитывает пиксели фона и линий по интервалам
 def histograms(outputs, targets):
     out = []
     for p, m in zip(outputs, targets):
@@ -244,6 +247,7 @@ def histograms(outputs, targets):
     return np.array(out)
 
 
+# вычисляет Dice и выбирает порог по валидации
 def measure(hist, thr=None):
     a = hist.sum(0)[:, ::-1].cumsum(1)[:, ::-1]
     pred = a.sum(0)
@@ -260,7 +264,7 @@ def measure(hist, thr=None):
     }
 
 
-# Весовая карта Ханна уменьшает вклад краёв перекрывающихся фрагментов.
+# объединяет прогнозы в перекрывающихся окнах
 def mosaic(arr, size, fn, bs=8):
     h, w = arr.shape[:2]
     pad = 16
@@ -270,6 +274,7 @@ def mosaic(arr, size, fn, bs=8):
         mode="reflect",
     )
 
+    # находит начала окон вдоль одной оси
     def axis(d):
         return np.linspace(
             0, d - size, int(np.ceil((d - size) / (size * 0.72))) + 1, dtype=int
@@ -291,8 +296,8 @@ def mosaic(arr, size, fn, bs=8):
     return (z / wt)[pad : pad + h, pad : pad + w]
 
 
+# отбрасывает короткие и широкие области
 def clean(p):
-    # Убираем слишком короткие и широкие компоненты по размеру и площади.
     n, labels, st, _ = cv.connectedComponentsWithStats(
         p.astype("uint8"), connectivity=8
     )
@@ -302,6 +307,7 @@ def clean(p):
     return keep[labels]
 
 
+# загружает веса и порог для тонких линий
 def load(weights):
     ck = torch.load(weights, map_location="cpu", weights_only=True)
     net = UNet().to(device)
@@ -310,18 +316,19 @@ def load(weights):
     return net, ck["metrics"]["th"]
 
 
+# переводит маску в массив из нулей и единиц
 def read_mask(path):
     return np.asarray(Image.open(path).convert("L")) > 0
 
 
+# строит маску тонких линий
 def predict(net, th, im):
     probability = mosaic(features(np.asarray(im)), N, lambda a: pred(net, a), 12)
     return clean(probability * 100 >= th)
 
 
+# сравнивает отдельные маски и их объединение
 def evaluate(net, th, data, output, web_only):
-    # Основная маска получена ансамблем Hc + S с отражением. Никакая разметка
-    # не передаётся в U-Net. Оцениваем обе сети и логическое объединение.
     ids = [] if web_only else (data / "body.txt").read_text().split()
     if not web_only and (len(set(ids)) != 110 or len(ids) != 110):
         raise ValueError("Ожидается список из 110 уникальных кадров CarDD")
@@ -342,7 +349,6 @@ def evaluate(net, th, data, output, web_only):
             else:
                 im = Image.open(base / "web" / f"{k}.png").convert("RGB")
                 main = read_mask(base / "web" / f"{k}_base.png")
-                # На веб-фото размечена только выбранная линия, без полигонов.
                 ref = Image.new("L", im.size)
                 ImageDraw.Draw(ref).line(list(map(tuple, web[k]["line"])), fill=1)
                 y = np.asarray(ref) > 0
@@ -367,7 +373,6 @@ def evaluate(net, th, data, output, web_only):
                     "tp": int((p & y).sum()),
                 }
                 if group != "card":
-                    # Квадратный допуск в 1% длинной стороны, а не радиус круга.
                     tol = max(1, round(max(im.size) * 0.01))
                     dilated = cv.dilate(
                         p.astype("uint8"), np.ones((2 * tol + 1, 2 * tol + 1), "uint8")
@@ -381,7 +386,6 @@ def evaluate(net, th, data, output, web_only):
         for name in ["base", "unet", "combined"]:
             subset = [r for r in rows if r["method"] == name and r["group"] == group]
             if group == "card":
-                # Суммируем числа пикселей до деления, чтобы повторить протокол CarDD.
                 dice = (
                     2
                     * sum(r["tp"] for r in subset)
@@ -402,8 +406,9 @@ def evaluate(net, th, data, output, web_only):
     (output / "per_image.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
 
 
+# выбирает режим работы с тонкими линиями
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Дополнительная сегментация тонких линий. Обучение и проверка U-Net.')
     parser.add_argument("mode", choices=["evaluate", "train", "predict"])
     parser.add_argument("--data", type=Path, default=base.parent / "data")
     parser.add_argument("--weights", type=Path, default=base / "thin.pt")

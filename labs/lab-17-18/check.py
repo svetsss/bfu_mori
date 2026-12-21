@@ -1,4 +1,3 @@
-"""Быстрая независимая проверка чисел отчёта. Нужен только Python 3."""
 import csv
 import json
 from pathlib import Path
@@ -9,18 +8,20 @@ RESULTS = ROOT / 'results'
 BODY = set((ROOT / 'data/body.txt').read_text().split())
 
 
+# вычисляет общий Dice по всем снимкам
 def score(rows):
-    # Это микросреднее: длинные и широкие дефекты имеют больший вес.
     overlap = sum(int(r['tp']) for r in rows)
     area = sum(int(r['gt']) + int(r['pred']) for r in rows)
     return 2 * overlap / area
 
 
+# читает таблицу результатов
 def read(name):
     with (RESULTS / name).open(encoding='utf-8-sig') as file:
         return list(csv.DictReader(file))
 
 
+# сверяет метрики с сохранёнными результатами
 def check():
     expected = json.loads((RESULTS/'results.json').read_text())
     for name, result in expected.items():
@@ -32,7 +33,6 @@ def check():
             if abs(score(part) - result[key]['dice']) > 1e-8:
                 raise ValueError(name)
         print(name, '110 / 374:', round(score(close), 6), round(score(rows), 6))
-    # Собираем метрики U-Net и общей маски из площадей на каждом кадре.
     table = json.loads((RESULTS/'card_results.json').read_text())
     if set(table) != BODY:
         raise ValueError('Другой набор фотографий')

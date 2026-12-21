@@ -1,4 +1,3 @@
-"""Пересчёт метрик из фотографий и эталонных масок CarDD."""
 import argparse
 import csv
 import json
@@ -9,8 +8,8 @@ from models import HERE, WEIGHTS, load_models
 from predict import open_rgb, segment
 
 
+# считает метрики и число пропусков
 def aggregate(rows):
-    # Сначала складываем площади по кадрам. Среднее по кадрам выводим отдельно.
     gt = sum(r["gt"] for r in rows)
     pred = sum(r["pred"] for r in rows)
     tp = sum(r["tp"] for r in rows)
@@ -22,8 +21,9 @@ def aggregate(rows):
                 fp16=sum(r["gt"] == 0 and r["pred"] >= 16 for r in rows))
 
 
+# проверяет ансамбль на тестовых снимках
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Пересчёт метрик из фотографий и эталонных масок CarDD.')
     parser.add_argument("--data", type=Path, default=HERE.parent / "data")
     parser.add_argument("--weights", type=Path, default=WEIGHTS)
     parser.add_argument("--out", type=Path, default=Path("output"))
@@ -47,7 +47,6 @@ def main():
         part = files[i:i+args.batch]
         photos = [open_rgb(f) for f in part]
         for f, p in zip(part, segment(models, photos, args.threshold)):
-            # В учебной копии метки равны 0 или 1, допускаем также маски 0/255.
             y = np.asarray(Image.open(f.with_name(f.stem + "_mask.png"))) > 0
             if y.shape != p.shape:
                 raise ValueError(f"Маска не совпадает с размерами {f.name}")
