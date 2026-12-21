@@ -1,0 +1,14 @@
+\documentclass[14pt]{extarticle}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\begin{equation}p_i=\frac{1}{1+e^{-z_i}},\quad P_i=\mathbf{1}[p_i\geq\tau]\end{equation}
+\begin{equation}A=\mathrm{softmax}\left(\frac{QK^{T}}{d^{1/2}}\right)V\end{equation}
+\begin{equation}b_i=-y_i\ln p_i-(1-y_i)\ln(1-p_i)\end{equation}
+\begin{equation}L=\frac{1}{N}\sum_{i=1}^{N}(1+\alpha y_i)b_i+1-\frac{2\sum_{i=1}^{N} p_i y_i+1}{\sum_{i=1}^{N} p_i+\sum_{i=1}^{N} y_i+1}\end{equation}
+\begin{equation}\theta_{t+1}=(1-\eta\lambda)\theta_t-\eta\frac{\hat{m}_t}{(\hat{v}_t)^{1/2}+\varepsilon}\end{equation}
+\begin{equation}Pr=\frac{TP}{TP+FP},\quad Re=\frac{TP}{TP+FN}\end{equation}
+\begin{equation}Dice=\frac{2TP}{2TP+FP+FN},\quad IoU=\frac{TP}{TP+FP+FN}\end{equation}
+\begin{equation}C_r=\frac{|T\cap D_r(P)|}{|T|}\end{equation}
+\begin{equation}P_i=\mathbf{1}\left[\frac{p_{Hc,i}+p_{S,i}}{2}\geq 0.49\right]\end{equation}
+\begin{equation}Dice=\frac{2\cdot 1238}{6665+1238}=0{,}3133\end{equation}
+\end{document}
