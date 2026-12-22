@@ -52,8 +52,13 @@ def check():
     chips = read('../chips/scores.csv')
     if len(chips) != 123:
         raise ValueError('Проверьте число масок сколов')
-    print('Paint chip:', round(score([dict(gt=r['truth'], pred=r['pred'],
+    print('Paint chip, исходная модель:', round(score([dict(gt=r['truth'], pred=r['pred'],
                                           tp=r['intersection']) for r in chips]), 6))
+    unet = read('../chips/unet/after.csv')
+    if len(unet) != 123:
+        raise ValueError('Проверьте число масок U-Net')
+    rows = [dict(gt=r['gt'], pred=r['pixels'], tp=r['tp']) for r in unet]
+    print('Paint chip, U-Net:', round(score(rows), 6))
 
 
 if __name__ == '__main__':
